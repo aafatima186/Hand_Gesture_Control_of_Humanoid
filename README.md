@@ -1,115 +1,262 @@
-# Custom Hand Gesture Recognition
+# Smart Restaurant Waiter Using Hand Gesture Recognition and MuJoCo
 
-A real-time webcam application that recognizes 16 static hand gestures using **MediaPipe Hands** for landmark detection and a custom **TensorFlow Lite MLP classifier** for classification.
+## Project Overview
 
-This project recognizes static hand poses. It does not include the separate point-history / movement gesture classifier from the original project.
+The **Smart Restaurant Waiter** is a simulation-based project that demonstrates how a humanoid robot can interact with customers in a restaurant using hand gestures.
 
-## Gestures
+The system uses computer vision and machine learning to recognize hand gestures through a webcam. Based on the recognized gestures, the robot performs different restaurant operations, including approaching customers, presenting the menu, taking orders, collecting food from the kitchen, and delivering orders.
 
-| ID | Gesture | ID | Gesture |
-|---:|---|---:|---|
-| 0 | Palm | 8 | Finger_Gun |
-| 1 | Thumbs_Up | 9 | Ok |
-| 2 | Thumbs_Down | 10 | Cupped_Hand |
-| 3 | Peace | 11 | I_Love_You |
-| 4 | Shaka | 12 | Point |
-| 5 | Pinky | 13 | Mute |
-| 6 | Three_Fingers | 14 | Pinch |
-| 7 | Four_Fingers | 15 | Side_Palm |
+The robot and restaurant environment are simulated using **MuJoCo**, with a Unitree G1 humanoid robot model.
 
-## Requirements
+## Objectives
 
-- Python 3.12
-- A webcam
-- The packages listed in `requirements.txt`
+- Develop a contactless restaurant ordering system using hand gestures.
+- Recognize customer gestures through a webcam.
+- Simulate a humanoid robot performing waiter operations.
+- Display a restaurant menu when requested by the customer.
+- Manage customer orders and confirmations.
+- Simulate food collection and delivery using a serving tray.
 
-## Setup (Windows PowerShell)
+## Technologies Used
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| OpenCV | Webcam input and image processing |
+| MediaPipe | Hand landmark detection |
+| TensorFlow Lite | Hand gesture classification |
+| MuJoCo | Robot and restaurant simulation |
+| Unitree G1 | Humanoid robot model |
 
-## Run
+## Project Features
 
-From the project root:
+### 1. Hand Gesture Recognition
 
-```powershell
-python app.py
-```
+The system captures live video through a webcam and uses MediaPipe to detect hand landmarks.
 
-Press **ESC** to close the webcam window.
+These landmarks are processed and passed to a trained hand gesture classification model.
 
-Optional camera and detection settings:
+A gesture smoother is also implemented to reduce incorrect or unstable predictions.
 
-```powershell
-python app.py --device 0 --width 960 --height 540 --min_detection_confidence 0.7 --min_tracking_confidence 0.5
-```
+Current smoothing configuration:
 
-## Project structure
+- Window size: 7
+- Minimum votes: 5
+- Hold votes: 3
+- Minimum confidence: 0.8
+
+### 2. Gesture-Based Restaurant Interaction
+
+The system uses recognized gestures to control restaurant operations.
+
+| Hand Gesture | Restaurant Action |
+|---|---|
+| Mute | Request waiter service / Select Burger |
+| Peace | Present restaurant menu / Select Pizza |
+| Three Fingers | Start order-taking / Select Sandwich |
+| Four Fingers | Request water / Select Pasta |
+| Thumbs Up | Confirm selected food |
+| Thumbs Down | Cancel selected food |
+| OK | Submit the order |
+| Palm | Confirmed order: send robot to kitchen |
+| Shaka | Return to service counter |
+| I Love You | Request human assistance |
+| Side Palm | Emergency stop request |
+
+**Note:** Some gestures have different actions depending on the current restaurant state. For example, Mute requests service when the robot is idle but selects Burger during order-taking.
+
+### 3. Restaurant Environment in MuJoCo
+
+The restaurant environment is designed using MuJoCo XML files.
+
+It includes:
+
+- Unitree G1 humanoid robot.
+- Customer table.
+- Customer model.
+- Kitchen counter.
+- Service counter.
+- Restaurant menu.
+- Food objects.
+- Serving tray.
+
+The restaurant scene is loaded through `scene_restaurant.xml`, which includes the robot model defined in `g1_restaurant.xml`.
+
+### 4. Menu Presentation
+
+A restaurant menu is displayed on the customer's table.
+
+The menu contains four food items:
+
+1. Burger
+2. Pizza
+3. Sandwich
+4. Pasta
+
+When the customer performs the Peace gesture, the menu becomes visible in the MuJoCo simulation.
+
+### 5. Order Management
+
+The `RestaurantManager` class manages the restaurant interaction states and customer orders.
+
+The system supports:
+
+- Selecting food items.
+- Maintaining order quantities.
+- Confirming selected items.
+- Cancelling selections.
+- Submitting the final order.
+- Handling customer assistance and emergency-stop requests.
+
+An order is submitted using the OK gesture after the latest selection has been confirmed.
+
+### 6. Food Collection and Delivery
+
+After an order is confirmed, the robot:
+
+1. Moves towards the kitchen counter.
+2. Makes the serving tray visible.
+3. Collects the food items included in the order.
+4. Places the selected food objects on the tray.
+5. Moves towards the customer table while carrying the food.
+6. Places the food objects on the customer's table.
+
+Food objects are represented as MuJoCo mocap bodies. Their positions are updated through Python to simulate collection, transportation, and delivery.
+
+## Restaurant Workflow
 
 ```text
-hand-gesture-recognition/
-├── app.py
-├── dataset_viewer.py
-├── train_model.ipynb
-├── requirements.txt
-├── requirements-training.txt
-├── LICENSE
-├── model/
-│   ├── __init__.py
-│   └── keypoint_classifier/
-│       ├── __init__.py
-│       ├── keypoint_classifier.py
-│       ├── keypoint_16class.csv
-│       ├── keypoint_16class_label.csv
-│       ├── keypoint_classifier_16class.keras
-│       └── keypoint_classifier_16class.tflite
-└── utils/
-    ├── __init__.py
-    └── cvfpscalc.py
+Customer Requests Service
+          |
+          v
+Robot Approaches Customer
+          |
+          v
+Customer Presents Peace Gesture
+          |
+          v
+Restaurant Menu Appears
+          |
+          v
+Customer Starts Order-Taking
+          |
+          v
+Customer Selects Food
+          |
+          v
+Customer Confirms Selection
+          |
+          v
+Customer Submits Order
+          |
+          v
+Robot Moves to Kitchen
+          |
+          v
+Food Placed on Serving Tray
+          |
+          v
+Robot Moves to Customer
+          |
+          v
+Food Placed on Customer Table
+          |
+          v
+Robot Waits for Next Interaction
 ```
 
-## How it works
+The trained classifier model and its supporting files are also required in their respective project directories.
 
-1. MediaPipe detects the hand and returns 21 landmarks.
-2. The app converts the landmark coordinates into the same 42-value normalized representation used during training.
-3. The TensorFlow Lite model predicts one of the 16 gesture classes.
-4. The predicted label and hand landmarks are drawn on the webcam frame.
+## Installation and Setup
 
-The classifier is a feed-forward neural network (MLP), not an LSTM. The `.tflite` file is used for webcam inference; the `.keras` file is retained for training and model editing.
+### 1. Clone or Download the Project
 
-## Retraining
+Download the project repository and open the `Gesture_recording` folder in Visual Studio Code.
 
-Install the additional training dependencies:
+### 2. Set Up Python Environment
 
-```powershell
-pip install -r requirements-training.txt
+Create or activate a Python environment containing the required dependencies.
+
+Main packages used:
+
+```bash
+pip install opencv-python
+pip install mediapipe
+pip install mujoco
+pip install tensorflow
 ```
 
-Open `train_model.ipynb` from the project root and run its cells in order. It trains from `model/keypoint_classifier/keypoint_16class.csv` and exports the TensorFlow Lite model to `model/keypoint_classifier/keypoint_classifier_16class.tflite`.
+Other dependencies required by the existing classifier and application should also be installed.
 
-The CSV contains 1,882 samples with 42 landmark features per sample, plus the class ID in the first column.
+### 3. Check Project Files
 
-## Inspecting the dataset
+Make sure the following files are available:
+
+- `restaurant_waiter.py`
+- `restaurant_manager.py`
+- `app1.py`
+- `gesture_smoother.py`
+- Trained gesture classification model files
+- `scene_restaurant.xml`
+- `g1_restaurant.xml`
+- Robot mesh assets
+- Restaurant menu texture
+- Food object definitions
+
+### 4. Run the Application
+
+Activate the Python environment and navigate to the `Gesture_recording` directory.
 
 Run:
 
-```powershell
-python dataset_viewer.py
+```bash
+python restaurant_waiter.py
 ```
 
-Controls:
-- `D`: next sample
-- `A`: previous sample
-- `W`: next gesture class
-- `S`: previous gesture class
-- `ESC`: close
+The webcam window and MuJoCo simulation will open.
 
-## Attribution and license
+Use the webcam to perform the supported hand gestures and interact with the simulated restaurant.
 
-This project is based on the MediaPipe hand-gesture-recognition project by [Kazuhito Takahashi](https://github.com/Kazuhito00/hand-gesture-recognition-using-mediapipe), with reference to the English translation by [Nikita Kiselov](https://github.com/kinivi/hand-gesture-recognition-mediapipe).
+Press **ESC** to close the application.
 
-The upstream project is distributed under the Apache License 2.0. See [LICENSE](LICENSE).
+## Current Implementation Status
+
+| Component | Status |
+|---|---|
+| Webcam integration | Implemented |
+| MediaPipe hand detection | Implemented |
+| Gesture classification | Implemented |
+| Gesture smoothing | Implemented |
+| Restaurant environment | Implemented |
+| Unitree G1 model integration | Implemented |
+| Customer interaction | Implemented |
+| Menu presentation | Implemented |
+| Order management | Implemented |
+| Food object representation | Implemented |
+| Food collection simulation | Implemented |
+| Food transportation simulation | Implemented |
+| Food placement on customer table | Implemented |
+
+## Current Limitations
+
+- Robot navigation is currently simulated by interpolating the robot's root position rather than implementing actual articulated walking.
+- Food collection and transportation are visual simulations using MuJoCo mocap objects, not physical grasping.
+- The serving tray is attached to the robot's pelvis rather than being held by articulated hands.
+- Multiple quantities of the same food are tracked in the order, but currently only one visual food object per food type is transported.
+- Emergency stop is currently implemented as a software-level request, not a hardware emergency stop.
+
+## Future Improvements
+
+- Implement articulated robot walking and more realistic navigation.
+- Add arm and hand movements for realistic food pickup and placement.
+- Attach the serving tray to the robot's hands.
+- Support multiple visual instances of the same food item.
+- Improve food object positioning and alignment on the serving tray and customer table.
+- Add more menu items and restaurant interactions.
+- Improve gesture recognition reliability under different lighting conditions.
+
+## Conclusion
+
+The Smart Restaurant Waiter project demonstrates the integration of computer vision, hand gesture recognition, machine learning, and humanoid robot simulation in a restaurant environment.
+
+It provides a contactless interaction system in which customers can request service, view a menu, place orders, and receive food through hand gestures. The project establishes a foundation for developing more realistic autonomous restaurant service robots.
